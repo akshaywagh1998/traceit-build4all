@@ -145,7 +145,7 @@ function show(i){
     const name = a.slice(4);
     text = t('setted', { l: s.line, i: '?', name: name.split('[')[0], v: '' }) ;
     const m = name.match(/^(\w+)\[(.+)\]$/);
-    if (m) text = t('setted', { l: s.line, name: m[1], i: m[2], v: fmt(s.env[m[1]]) });
+    if (m) { const list = s.env[m[1]]; const el = Array.isArray(list) ? list[Number(m[2])] : list; text = t('setted', { l: s.line, name: m[1], i: m[2], v: fmt(el) }); }
   } else if (a === 'print'){
     text = t('printed', { l: s.line, v: s.output[s.output.length - 1] });
   } else if (a === 'condition true'){
