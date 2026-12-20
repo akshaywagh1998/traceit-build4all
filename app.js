@@ -93,6 +93,7 @@ function save(){ localStorage.setItem('traceit.code', codeEl.value); }
 
 function runNow(){
   errBox.className = 'err';
+  errBox.textContent = '';
   const res = run(codeEl.value, { maxSteps: 1200 });
   steps = res.steps; at = 0;
   $('slider').min = 0;
@@ -102,17 +103,22 @@ function runNow(){
     errBox.textContent = res.error;
     errBox.className = 'err show';
   }
-  if (!steps.length){
-    $('vars').innerHTML = '<span style="color:var(--muted);font-size:13px">' + t('empty') + '</span>';
-    $('narration').textContent = t('noSteps');
-    $('out').textContent = '';
-    $('stepno').textContent = t('step', {a:0,b:0});
-    return;
-  }
   show(0);
 }
 
 function show(i){
+  if (!steps.length){
+    at = 0;
+    $('slider').min = 0;
+    $('slider').max = 0;
+    $('slider').value = 0;
+    $('stepno').textContent = t('step', { a: 0, b: 0 });
+    $('vars').innerHTML = '<span style="color:var(--muted);font-size:13px">' + t('empty') + '</span>';
+    $('narration').textContent = t('noSteps');
+    $('out').textContent = '';
+    gutter.querySelectorAll('div').forEach(d => d.classList.remove('hit'));
+    return;
+  }
   at = Math.max(0, Math.min(i, steps.length - 1));
   const s = steps[at];
   $('slider').value = at;
@@ -180,7 +186,7 @@ $('run').onclick = runNow;
 $('prev').onclick = () => { show(at - 1); };
 $('next').onclick = () => { show(at + 1); };
 $('slider').oninput = e => show(Number(e.target.value));
-$('clear').onclick = () => { codeEl.value = ''; drawGutter(); save(); steps = []; show(0); errBox.className='err'; };
+$('clear').onclick = () => { codeEl.value = ''; drawGutter(); save(); steps = []; show(0); errBox.textContent = ''; errBox.className = 'err'; };
 codeEl.addEventListener('input', () => { save(); drawGutter(); });
 codeEl.addEventListener('keydown', e => {
   if (e.key === 'Tab'){ e.preventDefault(); const s = codeEl.selectionStart; codeEl.setRangeText('    ', s, codeEl.selectionEnd, 'end'); save(); drawGutter(); }
