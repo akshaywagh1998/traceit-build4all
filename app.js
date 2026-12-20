@@ -123,10 +123,18 @@ function show(i){
   if (!keys.length){
     $('vars').innerHTML = '<span style="color:var(--muted);font-size:13px">' + (lang==='hi'?'कोई चर नहीं':'No variables yet') + '</span>';
   } else {
-    $('vars').innerHTML = keys.map(k => {
+    const varsEl = $('vars');
+    varsEl.textContent = '';
+    keys.forEach(k => {
       const changed = (s.changed || []).indexOf(k) !== -1;
-      return '<span class="chip' + (changed?' changed':'') + '"><b>' + k + '</b> = ' + fmt(s.env[k]) + '</span>';
-    }).join('');
+      const chip = document.createElement('span');
+      chip.className = 'chip' + (changed ? ' changed' : '');
+      const nameEl = document.createElement('b');
+      nameEl.textContent = k;
+      chip.appendChild(nameEl);
+      chip.appendChild(document.createTextNode(' = ' + fmt(s.env[k])));
+      varsEl.appendChild(chip);
+    });
   }
 
   // narration
