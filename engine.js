@@ -110,11 +110,18 @@ function parseProgram(src){
     }
     throw new Error('Line ' + lineNo + ' needs an indented block under it (four spaces)');
   }
+  function expectTrailing(tokList, delim, lineNo){
+    const last = tokList[tokList.length - 1];
+    if (!(last && last.k === 'op' && last.v === delim)){
+      throw new Error('Missing "' + delim + '" on line ' + lineNo);
+    }
+  }
   function statement(indent){
     const L = lines[pos];
     const toks = tokenizeLine(L.text);
     // keyword forms
     if (toks[0] && toks[0].k === 'id' && toks[0].v === 'if'){
+      expectTrailing(toks, ':', L.lineNo);
       const cond = makeExprParser(toks.slice(1, -1)); // strip trailing ':'
       pos++;
       const thenB = childBlock(indent, L.lineNo);
@@ -125,6 +132,7 @@ function parseProgram(src){
       return {t:'if', cond, then:thenB, else:elseB, lineNo:L.lineNo};
     }
     if (toks[0] && toks[0].k === 'id' && toks[0].v === 'while'){
+      expectTrailing(toks, ':', L.lineNo);
       const cond = makeExprParser(toks.slice(1, -1));
       pos++;
       return {t:'while', cond, body:childBlock(indent, L.lineNo), lineNo:L.lineNo};
@@ -132,6 +140,7 @@ function parseProgram(src){
     if (toks[0] && toks[0].k === 'id' && toks[0].v === 'for'){
       // for NAME in expr :
       if (!(toks[1] && toks[1].k === 'id' && toks[2] && toks[2].v === 'in')) throw new Error('Use: for i in range(0, 5): on line ' + L.lineNo);
+      expectTrailing(toks, ':', L.lineNo);
       const name = toks[1].v;
       const iter = makeExprParser(toks.slice(3, -1));
       pos++;
@@ -139,7 +148,8 @@ function parseProgram(src){
     }
     if (toks[0] && toks[0].k === 'id' && toks[0].v === 'print'){
       const inner = toks.slice(1);
-      if (!(inner[0] && inner[0].v === '(')) throw new Error('Use print(...) on line ' + L.lineNo);
+      if (!(inner[0] && inner[0].k === 'op' && inner[0].v === '(')) throw new Error('Use print(...) on line ' + L.lineNo);
+      expectTrailing(inner, ')', L.lineNo);
       const expr = makeExprParser(inner.slice(1, -1));
       pos++;
       return {t:'print', expr, lineNo:L.lineNo};
@@ -156,7 +166,8 @@ function parseProgram(src){
     let target;
     if (targetToks.length === 1){
       target = {kind:'var', name:targetToks[0].v};
-    } else if (targetToks.length >= 4 && targetToks[1].v === '['){
+    } else if (targetToks[1] && targetToks[1].k === 'op' && targetToks[1].v === '['){
+      expectTrailing(targetToks, ']', L.lineNo);
       const idx = makeExprParser(targetToks.slice(2, -1));
       target = {kind:'index', name:targetToks[0].v, idx};
     } else {
